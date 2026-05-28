@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MNQ Globex Stretch Fade</title>
+<style>
+:root{
+  --bg:#070b10;--card:#121922;--card2:#1b2430;--line:#2c3948;
+  --text:#f4f7fb;--muted:#9fb2c8;--green:#00d084;--red:#ff4d61;
+  --blue:#5da9ff;--amber:#ffbe55;--dim:#536477;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}.wrap{max-width:1120px;margin:0 auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{margin:0;font-size:30px;letter-spacing:-.5px}.sub{color:var(--muted);line-height:1.45;margin:8px 0 0}.clock{text-align:right;color:var(--muted);font-size:13px}.clock b{display:block;color:var(--text);font-size:26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.metric{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}.metric label{display:block;color:#a8cdf7;font-size:13px;margin-bottom:9px}.val{font-size:25px;font-weight:900}.smallval{font-size:16px;font-weight:800}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.amber{color:var(--amber)}.muted{color:var(--muted)}
+.action{border-radius:16px;padding:22px;border:2px solid var(--line);background:#0b1118}.action.buy{border-color:var(--green);background:linear-gradient(135deg,rgba(0,208,132,.14),#0b1118 55%)}.action.sell{border-color:var(--red);background:linear-gradient(135deg,rgba(255,77,97,.14),#0b1118 55%)}.action.wait{border-color:var(--amber);background:linear-gradient(135deg,rgba(255,190,85,.11),#0b1118 55%)}.action.done{border-color:var(--dim);background:#0b1118}.big{font-size:56px;font-weight:1000;letter-spacing:-2px;margin:0}.why{font-size:18px;color:var(--muted);margin:8px 0 0;line-height:1.4}.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}.level{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:12px}.level span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.level b{font-size:24px}.scorebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:12px;color:var(--muted);background:#0b1118}.pill.ok{border-color:rgba(0,208,132,.6);color:var(--green)}.pill.bad{border-color:rgba(255,77,97,.6);color:var(--red)}.pill.warn{border-color:rgba(255,190,85,.6);color:var(--amber)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:none;border-radius:10px;padding:12px 16px;font-weight:900;cursor:pointer}.primary{background:var(--green);color:#00140a}.secondary{background:transparent;color:var(--blue);border:1px solid var(--blue)}.manual{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}input{width:100%;background:#0b1017;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:11px;font-size:16px}.err{color:var(--amber);font-family:monospace;white-space:pre-wrap;font-size:12px;margin-top:10px}.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.rule{background:#0b1118;border:1px solid var(--line);border-radius:12px;padding:13px}.rule b{display:block;margin-bottom:6px}.note{font-size:13px;color:var(--muted);line-height:1.45}.banner{padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:#0b1118;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.banner.open{border-color:var(--green)}.banner.watch{border-color:var(--amber)}.banner.closed{border-color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card top">
+    <div>
+      <h1>MNQ Globex Stretch Fade</h1>
+      <p class="sub">Simple evening trade idea: monitor 6:00–8:00 PM CT, only enter 6:15–7:00 PM CT when MNQ is stretched hard away from evening VWAP and showing exhaustion.</p>
+    </div>
+    <div class="clock"><b id="clock">--:--</b><span id="date">Central Time</span></div>
+  </div>
+
+  <div class="banner closed" id="phaseBanner">
+    <div><b id="phase">LOADING</b><div class="note" id="phaseDesc">Checking evening window…</div></div>
+    <div class="note" id="status">Loading data…</div>
+  </div>
+
+  <div class="action wait" id="actionBox">
+    <p class="big amber" id="actionWord">WAIT</p>
+    <p class="why" id="actionWhy">Waiting for data.</p>
+    <div class="levels" id="levels" style="display:none">
+      <div class="level"><span>Entry</span><b id="entry">—</b></div>
+      <div class="level"><span>Target</span><b class="green" id="target">—</b></div>
+      <div class="level"><span>Stop</span><b class="red" id="stop">—</b></div>
+      <div class="level"><span>Force Exit</span><b class="amber">8:00 PM CT</b></div>
+    </div>
+    <div class="scorebar" id="scorePills"></div>
+  </div>
+
+  <div class="grid">
+    <div class="metric"><label>MNQ/NQ Price</label><div class="val green" id="price">—</div></div>
+    <div class="metric"><label>Evening Open</label><div class="val" id="open">—</div></div>
+    <div class="metric"><label>Move From Open</label><div class="val" id="move">—</div></div>
+    <div class="metric"><label>Evening VWAP</label><div class="val blue" id="vwap">—</div></div>
+    <div class="metric"><label>VWAP Stretch</label><div class="val" id="stretch">—</div></div>
+    <div class="metric"><label>RSI 14</label><div class="val" id="rsi">—</div></div>
+    <div class="metric"><label>Evening High</label><div class="val green" id="hi">—</div></div>
+    <div class="metric"><label>Evening Low</label><div class="val red" id="lo">—</div></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 8px">A+ Rule</h2>
+    <div class="rules">
+      <div class="rule"><b>BUY MNQ</b><div class="note">Only if price is stretched below VWAP, RSI is oversold, the evening move is large enough, and the last candle shows rejection.</div></div>
+      <div class="rule"><b>SELL MNQ</b><div class="note">Only if price is stretched above VWAP, RSI is overbought, the evening move is large enough, and the last candle shows rejection.</div></div>
+      <div class="rule"><b>Otherwise</b><div class="note">WAIT. This tool is designed to prevent forcing trades. No A+ setup = no trade.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="primary" onclick="fetchNow()">Refresh Data</button>
+      <button class="secondary" onclick="useManual()">Calculate Manual</button>
+    </div>
+    <p class="sub">Uses your Cloudflare Worker proxy. Refreshes once per minute. Manual mode is backup if the public feed is delayed/blocked.</p>
+    <div class="manual">
+      <div><label class="note">Current Price</label><input id="mPrice" type="number" step="0.25"></div>
+      <div><label class="note">Evening Open</label><input id="mOpen" type="number" step="0.25"></div>
+      <div><label class="note">VWAP</label><input id="mVwap" type="number" step="0.25"></div>
+      <div><label class="note">RSI</label><input id="mRsi" type="number" step="0.1"></div>
+    </div>
+    <div class="err" id="debug"></div>
+  </div>
+</div>
+<script>
+const WORKER='https://mnq-data-proxy.bradford-lamb.workers.dev/';
+const SYMBOLS=['MNQ=F','NQ=F'];
+const TZ='America/Chicago';
+const TARGET=50, STOP=35, STRETCH=80, MIN_MOVE=60;
+let lastData=null;
+function $(id){return document.getElementById(id)}
+function fmt(n){return Number.isFinite(n)?Number(n).toFixed(2):'—'}
+function getCT(){return new Date(new Date().toLocaleString('en-US',{timeZone:TZ}))}
+function minsCT(d){const ct=new Date(d.toLocaleString('en-US',{timeZone:TZ}));return ct.getHours()*60+ct.getMinutes()}
+function dateKeyCT(d){const ct=new Date(d.toLocaleString('en-US',{timeZone:TZ}));return `${ct.getFullYear()}-${String(ct.getMonth()+1).padStart(2,'0')}-${String(ct.getDate()).padStart(2,'0')}`}
+function tick(){const ct=getCT(),h=ct.getHours(),m=ct.getMinutes();$('clock').textContent=`${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;$('date').textContent=ct.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});updatePhase()} setInterval(tick,1000);tick();
+function updatePhase(){const ct=getCT(),mn=ct.getHours()*60+ct.getMinutes(),b=$('phaseBanner');let cls='closed',ph='CLOSED',desc='Trade window is 6:15–7:00 PM CT. Force exit by 8:00 PM CT.';if(mn>=18*60&&mn<18*60+15){cls='watch';ph='WATCH — LET THE FIRST MOVE HAPPEN';desc='Do not enter yet. Watch for a stretch after reopen.'}else if(mn>=18*60+15&&mn<19*60){cls='open';ph='ENTRY WINDOW OPEN';desc='Only take A+ stretch fade signals now.'}else if(mn>=19*60&&mn<20*60){cls='watch';ph='MANAGE / EXIT ONLY';desc='No new entries. Manage existing trade and be flat by 8:00 PM CT.'} b.className='banner '+cls;$('phase').textContent=ph;$('phaseDesc').textContent=desc}
+async function fetchYahoo(symbol){const url=WORKER+'?symbol='+encodeURIComponent(symbol);const res=await fetch(url,{cache:'no-store'});const text=await res.text();if(!res.ok)throw new Error(symbol+' HTTP '+res.status+' '+text.slice(0,120));const data=JSON.parse(text);const r=data?.chart?.result?.[0];if(!r?.timestamp||!r?.indicators?.quote?.[0])throw new Error(symbol+' missing chart data');return {r,source:symbol}}
+function barsFromResult(r){const ts=r.timestamp,q=r.indicators.quote[0],bars=[];for(let i=0;i<ts.length;i++){if(q.close[i]==null)continue;bars.push({t:new Date(ts[i]*1000),o:Number(q.open[i]??q.close[i]),h:Number(q.high[i]??q.close[i]),l:Number(q.low[i]??q.close[i]),c:Number(q.close[i]),v:Number(q.volume[i]??0)});}return bars}
+function eveningBars(bars){if(!bars.length)return[];const now=getCT();let key=dateKeyCT(now); if(now.getHours()<17){const y=new Date(now);y.setDate(y.getDate()-1);key=dateKeyCT(y)} return bars.filter(b=>dateKeyCT(b.t)===key && minsCT(b.t)>=17*60)}
+function rsi(closes,len=14){if(closes.length<len+1)return null;let gains=0,losses=0;for(let i=1;i<=len;i++){const d=closes[i]-closes[i-1];if(d>=0)gains+=d;else losses-=d}let avgG=gains/len,avgL=losses/len;for(let i=len+1;i<closes.length;i++){const d=closes[i]-closes[i-1];avgG=(avgG*(len-1)+Math.max(d,0))/len;avgL=(avgL*(len-1)+Math.max(-d,0))/len}if(avgL===0)return 100;return 100-(100/(1+avgG/avgL))}
+function vwapCalc(bars){let pv=0,vol=0,tpSum=0;for(const b of bars){const tp=(b.h+b.l+b.c)/3;const v=b.v||1;pv+=tp*v;vol+=v;tpSum+=tp}return vol?pv/vol:(tpSum/bars.length)}
+function rejection(bars,dir){if(bars.length<2)return false;const b=bars[bars.length-1],range=Math.max(b.h-b.l,0.25);const upper=b.h-Math.max(b.o,b.c),lower=Math.min(b.o,b.c)-b.l; if(dir==='short')return upper/range>=0.35 && b.c<b.o; if(dir==='long')return lower/range>=0.35 && b.c>b.o;return false}
+function evaluate({price,open,vwap,rsival,bars,source}){const mn=minsCT(new Date()), inEntry=mn>=18*60+15&&mn<19*60, manage=mn>=19*60&&mn<20*60, after=mn>=20*60; const move=price-open, dist=price-vwap, absDist=Math.abs(dist), absMove=Math.abs(move); const dir=dist>0?'short':'long'; const rsiExtreme=dir==='short'?rsival>=75:rsival<=25; const stretchOk=absDist>=STRETCH; const moveOk=absMove>=MIN_MOVE; const rejectOk=bars?rejection(bars,dir):false; const notAccel=bars&&bars.length>3? (dir==='short'? price<Math.max(...bars.slice(-4,-1).map(b=>b.h)) : price>Math.min(...bars.slice(-4,-1).map(b=>b.l))) : true; const score=[stretchOk,rsiExtreme,moveOk,rejectOk,notAccel].filter(Boolean).length; const aplus=inEntry&&score>=4&&stretchOk&&rsiExtreme; const btrade=inEntry&&score===3;
+ $('price').textContent=fmt(price);$('open').textContent=fmt(open);$('move').textContent=(move>=0?'+':'')+move.toFixed(0)+' pts';$('move').className='val '+(move>0?'green':'red');$('vwap').textContent=fmt(vwap);$('stretch').textContent=(dist>=0?'+':'')+dist.toFixed(0)+' pts';$('stretch').className='val '+(stretchOk?(dist>0?'red':'green'):'amber');$('rsi').textContent=Number.isFinite(rsival)?rsival.toFixed(1):'—';$('rsi').className='val '+(rsiExtreme?(dir==='short'?'red':'green'):'amber'); if(bars&&bars.length){$('hi').textContent=fmt(Math.max(...bars.map(b=>b.h)));$('lo').textContent=fmt(Math.min(...bars.map(b=>b.l)))}
+ const pills=[['Window',inEntry,manage||after?'warn':'bad'],['VWAP stretch',stretchOk],['RSI extreme',rsiExtreme],['Move size',moveOk],['Rejection candle',rejectOk],['Not accelerating',notAccel]];$('scorePills').innerHTML=pills.map(p=>`<span class="pill ${p[1]?'ok':(p[2]||'bad')}">${p[1]?'✓':'✗'} ${p[0]}</span>`).join('')+`<span class="pill ${score>=4?'ok':score>=3?'warn':'bad'}">Score ${score}/5</span>`;
+ let action='WAIT', cls='wait', why='No A+ setup. Do nothing.', show=false, entry=price,target,stop;
+ if(after){action='DONE';cls='done';why='Past 8:00 PM CT. Close all positions. No new trades.'}
+ else if(manage){action='MANAGE ONLY';cls='wait';why='Entry window is closed. Manage existing trade only and be flat by 8:00 PM CT.'}
+ else if(!inEntry){action='WAIT';cls='wait';why='Entry window is 6:15–7:00 PM CT. Let the first evening move form.'}
+ else if(aplus && dir==='long'){action='BUY MNQ';cls='buy';why='A+ long fade: price is stretched below VWAP with oversold RSI and exhaustion.';show=true;target=price+TARGET;stop=price-STOP}
+ else if(aplus && dir==='short'){action='SELL MNQ';cls='sell';why='A+ short fade: price is stretched above VWAP with overbought RSI and exhaustion.';show=true;target=price-TARGET;stop=price+STOP}
+ else if(btrade){action='B SETUP — WAIT';cls='wait';why='Close, but not A+. Wait for more confirmation or skip.'}
+ $('actionBox').className='action '+cls;$('actionWord').textContent=action;$('actionWord').className='big '+(cls==='buy'?'green':cls==='sell'?'red':cls==='done'?'muted':'amber');$('actionWhy').textContent=why+' Source: '+source+'.';$('levels').style.display=show?'grid':'none';if(show){$('entry').textContent=fmt(entry);$('target').textContent=fmt(target);$('stop').textContent=fmt(stop)} }
+async function fetchNow(){$('status').textContent='Fetching via Cloudflare proxy…';$('debug').textContent='';for(const s of SYMBOLS){try{const {r,source}=await fetchYahoo(s);const bars=barsFromResult(r);let eb=eveningBars(bars);if(eb.length<20)eb=bars.slice(-120);const price=eb[eb.length-1].c, open=eb[0].o, vw=vwapCalc(eb), rs=rsi(eb.map(b=>b.c)) ?? rsi(bars.map(b=>b.c));lastData={price,open,vwap:vw,rsival:rs,bars:eb,source};evaluate(lastData);$('status').textContent=`Loaded ${eb.length} evening bars from ${source} · refreshes every 60s`;return}catch(e){$('debug').textContent+=s+' failed: '+e.message+'\n'}}$('status').textContent='Data failed. Use manual backup.';$('actionWord').textContent='DATA FAILED';$('actionWhy').textContent='Use manual inputs below.'}
+function useManual(){const price=Number($('mPrice').value),open=Number($('mOpen').value),vw=Number($('mVwap').value),rs=Number($('mRsi').value);evaluate({price,open,vwap:vw,rsival:rs,bars:null,source:'Manual input'});$('status').textContent='Calculated from manual values.'}
+fetchNow();setInterval(fetchNow,60000);
+</script>
+</body>
+</html>
